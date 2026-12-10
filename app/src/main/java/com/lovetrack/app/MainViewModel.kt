@@ -479,6 +479,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     /** "walking", "driving", "late", or null to clear my status. */
     fun setStatus(status: String?) = runAction {
+        // A status chosen by hand overrides automatic driving detection.
+        prefs.autoDriving = false
         backend.setStatus(status)
     }
 

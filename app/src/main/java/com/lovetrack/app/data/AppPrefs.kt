@@ -25,6 +25,11 @@ class AppPrefs(context: Context) {
         get() = sp.getString(K_USER, null)
         set(value) { sp.edit().putString(K_USER, value).apply() }
 
+    /** True when the service set "driving" on its own, so it may clear it when the drive ends. */
+    var autoDriving: Boolean
+        get() = sp.getBoolean(K_AUTO_DRIVING, false)
+        set(value) { sp.edit().putBoolean(K_AUTO_DRIVING, value).apply() }
+
     /** True only after the server confirmed a real (non-guest) session. Gates the whole app. */
     var signedIn: Boolean
         get() = sp.getBoolean(K_SIGNED_IN, false)
@@ -152,5 +157,6 @@ class AppPrefs(context: Context) {
         const val K_DIST_AT = "lastDistanceUpload"
         const val K_EMAIL = "accountEmail"
         const val K_SIGNED_IN = "signedIn"
+        const val K_AUTO_DRIVING = "autoDriving"
     }
 }

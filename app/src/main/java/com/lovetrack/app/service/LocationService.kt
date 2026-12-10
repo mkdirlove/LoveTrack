@@ -71,7 +71,8 @@ class LocationService : Service() {
             val code = prefs.pairCode ?: return
             if (!prefs.sharing || prefs.inQuietHours()) return
             val battery = batteryPercent()
-            scope.launch { handleFix(code, loc.latitude, loc.longitude, loc.accuracy, battery) }
+            val speed = if (loc.hasSpeed()) loc.speed else 0f
+            scope.launch { handleFix(code, loc.latitude, loc.longitude, loc.accuracy, speed, battery) }
         }
     }
 
@@ -140,7 +141,41 @@ class LocationService : Service() {
         }
     }
 
-    private suspend fun handleFix(code: String, lat: Double, lng: Double, accuracy: Float, battery: Int) {
+    // Driving detection state. In memory only: a restart just re-learns it from the next fixes.
+    private var fastFixes = 0
+    private var slowSince = 0L
+    private var lastDrivingSent = 0L
+
+    /**
+     * Sets "Driving" after a few fast fixes in a row, and clears it after a few minutes stopped.
+     * Only clears a status this service set, never one the user chose.
+     */
+    private suspend fun updateDrivingStatus(speed: Float) {
+        val now = System.currentTimeMillis()
+        if (speed >= DRIVING_SPEED_MS) {
+            fastFixes++
+            slowSince = 0L
+            if (fastFixes >= DRIVING_FIXES_NEEDED &&
+                (!prefs.autoDriving || now - lastDrivingSent >= DRIVING_REFRESH_MS)
+            ) {
+                runCatching { backend.setStatus("driving") }
+                prefs.autoDriving = true
+                lastDrivingSent = now
+            }
+        } else {
+            fastFixes = 0
+            if (prefs.autoDriving) {
+                if (slowSince == 0L) slowSince = now
+                if (now - slowSince >= STOPPED_CLEAR_MS) {
+                    runCatching { backend.setStatus(null) }
+                    prefs.autoDriving = false
+                    slowSince = 0L
+                }
+            }
+        }
+    }
+
+    private suspend fun handleFix(code: String, lat: Double, lng: Double, accuracy: Float, speed: Float, battery: Int) {
         val current = places
         val inside = current.filter { distanceMeters(lat, lng, it.lat, it.lng) <= it.radiusM }
         val insideIds = inside.map { it.id.toString() }.toSet()
@@ -166,6 +201,7 @@ class LocationService : Service() {
         }
 
         trackDistance(code, lat, lng)
+        updateDrivingStatus(speed)
         checkMeetups(code, lat, lng)
         runCatching { backend.sendLocation(lat, lng, accuracy, battery) }
 
@@ -346,6 +382,11 @@ class LocationService : Service() {
         private const val HOUR_MS = 3_600_000L
         private const val DISTANCE_UPLOAD_MS = 5 * 60_000L
         private const val MEETUP_ARRIVE_M = 100.0
+        /** About 22 km/h: faster than walking or running, so the phone is in a vehicle. */
+        private const val DRIVING_SPEED_MS = 6f
+        private const val DRIVING_FIXES_NEEDED = 3
+        private const val DRIVING_REFRESH_MS = 30 * 60_000L
+        private const val STOPPED_CLEAR_MS = 5 * 60_000L
         private const val LOW_BATTERY = 15
         private const val RECOVERED_BATTERY = 25
 
