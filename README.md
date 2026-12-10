@@ -42,6 +42,8 @@ A rose-and-blush theme in light and dark mode. The top bar shows who you're conn
 
 **Launch:** the system splash shows the logo's heart on the app's background. A short intro then plays the beating-heart GIF (`app/src/main/res/raw/heartbeat.gif`) before fading into the app. The GIF animates on Android 9 and later.
 
+**Privacy:** see [PRIVACY.md](PRIVACY.md) for what's collected, who can see it, and how to delete it.
+
 ## 🧱 Stack
 
 | Layer | Choice | Cost |
