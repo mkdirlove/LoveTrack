@@ -39,7 +39,8 @@ We don't share data with anyone else, and we don't use it for advertising.
 ## 4. How long we keep it
 
 - **Route points** are deleted after 24 hours.
-- **Location, status, and the weekly recap** are kept only as the latest values, and recap data expires after the week it covers.
+- **Location** is replaced as you move. Only the latest position is kept, apart from the route points above.
+- **Daily distance totals** (used for the weekly recap) are kept until you delete your account. The recap itself is calculated when you ask for it and isn't stored.
 - **Places, messages, photos, videos, voice notes, and meet-ups** are kept until you delete them or delete your account.
 - **Guest accounts** stay on the server until you delete them or the app's data is cleared. Clearing app data on a guest account leaves no way to recover that account.
 
@@ -49,7 +50,9 @@ We don't share data with anyone else, and we don't use it for advertising.
 - **Set quiet hours** to stop sharing on a schedule.
 - **Hide a place** so it's never shared.
 - **Delete your moments.** You can delete any moment you posted.
-- **Delete your account.** In **Settings → Account → Delete account**. This removes your account, your membership in your pair, and everything you've shared, from the server. It can't be undone. Photos and files are removed from storage when the account is deleted.
+- **Delete your account.** In **Settings → Account → Delete account**. This removes your account, your membership in your pair, and your messages, places, moments and other data from the database. It can't be undone.
+
+  **Known gap:** photos, videos and voice notes you sent are *not yet* removed from storage automatically. Your partner can still see them. This is on the TODO list.
 - **Sign out** on a phone. This clears the phone but leaves your account and data on the server.
 
 ## 6. Security
