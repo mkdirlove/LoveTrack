@@ -17,6 +17,7 @@ import com.lovetrack.app.data.Place
 import com.lovetrack.app.data.SosAlert
 import com.lovetrack.app.data.optStr
 import com.lovetrack.app.data.PartnerLocation
+import com.lovetrack.app.data.CheckinSettings
 import com.lovetrack.app.data.RealtimeClient
 import com.lovetrack.app.data.SupabaseClient
 import com.lovetrack.app.data.TrackPoint
@@ -114,6 +115,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** Goes up by one each time a heart should pop up, from my ping or my partner's. */
     private val _heartTick = MutableStateFlow(0)
     val heartTick: StateFlow<Int> = _heartTick.asStateFlow()
+
+    private val _checkins = MutableStateFlow(
+        CheckinSettings(prefs.morningOn, prefs.morningMinutes, prefs.nightOn, prefs.nightMinutes),
+    )
+    val checkins: StateFlow<CheckinSettings> = _checkins.asStateFlow()
+
+    private val _myMood = MutableStateFlow<String?>(null)
+    val myMood: StateFlow<String?> = _myMood.asStateFlow()
+    private val _partnerMood = MutableStateFlow<String?>(null)
+    val partnerMood: StateFlow<String?> = _partnerMood.asStateFlow()
 
     private val _pairDates = MutableStateFlow(PairDates(null, null))
     val pairDates: StateFlow<PairDates> = _pairDates.asStateFlow()
@@ -368,6 +379,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _places.value = backend.fetchPlaces(code)
         _pairDates.value = backend.fetchPairDates(code)
         val me = prefs.userId
+        runCatching {
+            val todays = backend.fetchMoods(code, java.time.LocalDate.now().toString())
+            _myMood.value = todays.firstOrNull { it.userId == me }?.mood
+            _partnerMood.value = todays.firstOrNull { it.userId != me }?.mood
+        }
         _sosAlerts.value = backend.fetchOpenSos(code).filter { it.senderId != me }
         _moments.value = backend.fetchMoments(code)
         val nowMs = System.currentTimeMillis()
@@ -482,6 +498,22 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         // A status chosen by hand overrides automatic driving detection.
         prefs.autoDriving = false
         backend.setStatus(status)
+    }
+
+    fun setCheckins(morningOn: Boolean, morningHour: Int, nightOn: Boolean, nightHour: Int) {
+        prefs.morningOn = morningOn
+        prefs.morningMinutes = morningHour * 60
+        prefs.nightOn = nightOn
+        prefs.nightMinutes = nightHour * 60
+        _checkins.value = CheckinSettings(morningOn, morningHour * 60, nightOn, nightHour * 60)
+        LocationService.start(getApplication())
+    }
+
+    fun setMood(mood: String) = runAction {
+        val code = requireCode()
+        val today = java.time.LocalDate.now().toString()
+        backend.setMood(code, today, mood)
+        _myMood.value = mood
     }
 
     fun setPairDates(togetherSince: String?, anniversary: String?) = runAction {

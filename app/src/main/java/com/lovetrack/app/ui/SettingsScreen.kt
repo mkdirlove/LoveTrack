@@ -1,5 +1,7 @@
 package com.lovetrack.app.ui
 
+import androidx.compose.material3.Switch
+import com.lovetrack.app.data.CheckinSettings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -45,6 +47,8 @@ fun SettingsScreen(
     onSaveNickname: (String) -> Unit,
     onToggleSharing: (Boolean) -> Unit,
     onSaveQuietHours: (start: Int, end: Int) -> Unit,
+    checkins: CheckinSettings,
+    onSaveCheckins: (Boolean, Int, Boolean, Int) -> Unit,
     pairDates: PairDates,
     onSaveDates: (togetherSince: String?, anniversary: String?) -> Unit,
     recap: Recap?,
@@ -161,6 +165,61 @@ fun SettingsScreen(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text("Save quiet hours")
+                }
+            }
+        }
+
+        item {
+            SettingsCard(title = "Daily check-ins") {
+                var morningOn by remember(checkins) { mutableStateOf(checkins.morningOn) }
+                var morningText by remember(checkins) { mutableStateOf((checkins.morningMinutes / 60).toString()) }
+                var nightOn by remember(checkins) { mutableStateOf(checkins.nightOn) }
+                var nightText by remember(checkins) { mutableStateOf((checkins.nightMinutes / 60).toString()) }
+                Text(
+                    "Sent to the chat once a day, around this hour (0-23, your local time). " +
+                        "Your partner gets them as a normal message.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(10.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Switch(checked = morningOn, onCheckedChange = { morningOn = it })
+                    Spacer(Modifier.width(8.dp))
+                    OutlinedTextField(
+                        value = morningText,
+                        onValueChange = { morningText = it.filter(Char::isDigit).take(2) },
+                        label = { Text("Good morning hour") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Switch(checked = nightOn, onCheckedChange = { nightOn = it })
+                    Spacer(Modifier.width(8.dp))
+                    OutlinedTextField(
+                        value = nightText,
+                        onValueChange = { nightText = it.filter(Char::isDigit).take(2) },
+                        label = { Text("Good night hour") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                Spacer(Modifier.height(10.dp))
+                OutlinedButton(
+                    onClick = {
+                        onSaveCheckins(
+                            morningOn,
+                            morningText.toIntOrNull()?.takeIf { it in 0..23 } ?: 8,
+                            nightOn,
+                            nightText.toIntOrNull()?.takeIf { it in 0..23 } ?: 22,
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("Save check-ins")
                 }
             }
         }

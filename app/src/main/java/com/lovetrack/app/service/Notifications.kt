@@ -19,6 +19,8 @@ object Notifications {
     const val ID_MESSAGES = 2002
     const val ID_BATTERY = 2003
     const val ID_SOS = 2004
+    const val ID_WALK = 2005
+    const val ID_NUDGE = 2006
     /** Meet-up arrival alerts use IDs from this base upwards. */
     const val ID_MEETUP_BASE = 4000
     /** Place alerts use IDs from this base upwards so several can show at once. */

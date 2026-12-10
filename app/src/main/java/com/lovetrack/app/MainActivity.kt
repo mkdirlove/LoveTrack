@@ -127,6 +127,9 @@ private fun SignedInRoot(vm: MainViewModel) {
     val meetups by vm.meetups.collectAsState()
     val partnerArrivedIds by vm.partnerArrivedIds.collectAsState()
     val recap by vm.recap.collectAsState()
+    val checkins by vm.checkins.collectAsState()
+    val myMood by vm.myMood.collectAsState()
+    val partnerMood by vm.partnerMood.collectAsState()
     var confirmSignOut by remember { mutableStateOf(false) }
     val account by vm.account.collectAsState()
     LaunchedEffect(Unit) { vm.refreshAccount() }
@@ -212,6 +215,9 @@ private fun SignedInRoot(vm: MainViewModel) {
                             partner = partner,
                             partnerName = partnerName,
                             partnerNickname = partnerNickname,
+                            myMood = myMood,
+                            partnerMood = partnerMood,
+                            onPickMood = vm::setMood,
                             heartTick = heartTick,
                             distanceText = distance,
                             distanceM = distanceM,
@@ -271,6 +277,8 @@ private fun SignedInRoot(vm: MainViewModel) {
                             sharing = sharing,
                             quietStart = quietStart,
                             quietEnd = quietEnd,
+                            checkins = checkins,
+                            onSaveCheckins = vm::setCheckins,
                             busy = busy,
                             error = error,
                             onSaveNickname = vm::setNickname,

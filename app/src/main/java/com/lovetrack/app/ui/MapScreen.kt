@@ -1,5 +1,6 @@
 package com.lovetrack.app.ui
 
+import androidx.compose.foundation.clickable
 import android.content.Context
 import android.view.MotionEvent
 import android.widget.Toast
@@ -89,6 +90,9 @@ fun MapScreen(
     partner: PartnerLocation?,
     partnerName: String,
     partnerNickname: String?,
+    myMood: String?,
+    partnerMood: String?,
+    onPickMood: (String) -> Unit,
     heartTick: Int,
     distanceText: String?,
     distanceM: Double?,
@@ -328,6 +332,8 @@ fun MapScreen(
                         Spacer(Modifier.height(8.dp))
                         Text(it, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
                     }
+                    Spacer(Modifier.height(8.dp))
+                    MoodRow(partnerName, myMood, partnerMood, onPickMood)
                     Spacer(Modifier.height(4.dp))
                     Text(
                         if (follow) "Following $partnerName" else "Tap Center to follow $partnerName.",
@@ -576,5 +582,32 @@ private fun timeAgo(updatedAt: Long, now: Long): String {
         mins < 1 -> "just now"
         mins < 60 -> "$mins min ago"
         else -> "${mins / 60} h ago"
+    }
+}
+
+private val MOODS = listOf("happy" to "😊", "loved" to "🥰", "tired" to "😴", "stressed" to "😣", "missing" to "🥺")
+
+private fun moodEmoji(key: String?): String = MOODS.firstOrNull { it.first == key }?.second ?: "–"
+
+/** Today's mood for both of you, plus five buttons to set yours. */
+@Composable
+private fun MoodRow(partnerName: String, myMood: String?, partnerMood: String?, onPick: (String) -> Unit) {
+    Text(
+        "Today: you ${moodEmoji(myMood)}   $partnerName ${moodEmoji(partnerMood)}",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Spacer(Modifier.height(4.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        MOODS.forEach { (key, emoji) ->
+            Surface(
+                shape = CircleShape,
+                color = if (key == myMood) MaterialTheme.colorScheme.primaryContainer
+                else MaterialTheme.colorScheme.surfaceVariant,
+                modifier = Modifier.clickable { onPick(key) },
+            ) {
+                Text(emoji, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
+            }
+        }
     }
 }

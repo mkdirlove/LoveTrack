@@ -11,6 +11,17 @@ fun JSONObject.optStr(key: String): String? = if (isNull(key)) null else optStri
 
 fun JSONObject.optDoubleOrNull(key: String): Double? = if (isNull(key)) null else getDouble(key)
 
+/** Daily good-morning and good-night messages. Times are minutes after midnight. */
+data class CheckinSettings(
+    val morningOn: Boolean,
+    val morningMinutes: Int,
+    val nightOn: Boolean,
+    val nightMinutes: Int,
+)
+
+/** One person's mood for a day. */
+data class MoodEntry(val userId: String, val mood: String)
+
 data class PartnerLocation(
     val lat: Double,
     val lng: Double,

@@ -1,5 +1,6 @@
 package com.lovetrack.app.service
 
+import java.time.LocalTime
 import android.app.Notification
 import android.app.NotificationManager
 import android.app.Service
@@ -21,6 +22,7 @@ import com.google.android.gms.location.Priority
 import com.lovetrack.app.data.AppPrefs
 import com.lovetrack.app.data.Meetup
 import com.lovetrack.app.data.Place
+import com.lovetrack.app.data.PartnerLocation
 import com.lovetrack.app.data.SupabaseClient
 import com.lovetrack.app.data.distanceMeters
 import java.time.LocalDate
@@ -145,6 +147,10 @@ class LocationService : Service() {
     private var fastFixes = 0
     private var slowSince = 0L
     private var lastDrivingSent = 0L
+    // Walking-together and nudge state. In memory only.
+    private var lastSpeed = 0f
+    private var walkStart = 0L
+    private var walkNotified = false
 
     /**
      * Sets "Driving" after a few fast fixes in a row, and clears it after a few minutes stopped.
@@ -201,6 +207,7 @@ class LocationService : Service() {
         }
 
         trackDistance(code, lat, lng)
+        lastSpeed = speed
         updateDrivingStatus(speed)
         checkMeetups(code, lat, lng)
         runCatching { backend.sendLocation(lat, lng, accuracy, battery) }
@@ -306,11 +313,75 @@ class LocationService : Service() {
             }
         }
 
+        // Daily good-morning / good-night messages, sent into the chat once a day.
+        runCatching { sendDailyCheckins(code, now) }
+
+        state?.partner?.let { partner ->
+            checkTogether(partner, name, now)
+            checkNudge(partner, name, now)
+        }
+
         // Route history: keep 24 hours of my own points, pruned about hourly.
         if (now - prefs.lastPrune > HOUR_MS) {
             runCatching { backend.pruneTrack(now - 24 * HOUR_MS) }
             prefs.lastPrune = now
         }
+    }
+
+    /** Sends the morning and night messages once each per day, within two hours of the chosen time. */
+    private suspend fun sendDailyCheckins(code: String, now: Long) {
+        val clock = LocalTime.now()
+        val today = LocalDate.now().toString()
+        val minute = clock.hour * 60 + clock.minute
+        if (prefs.morningOn && prefs.lastMorningDay != today &&
+            minute >= prefs.morningMinutes && minute < prefs.morningMinutes + 120
+        ) {
+            prefs.lastMorningDay = today
+            runCatching { backend.sendMessage(code, "☀️ Good morning! Hope your day goes well.") }
+        }
+        if (prefs.nightOn && prefs.lastNightDay != today &&
+            minute >= prefs.nightMinutes && minute < prefs.nightMinutes + 120
+        ) {
+            prefs.lastNightDay = today
+            runCatching { backend.sendMessage(code, "🌙 Good night, sleep well. 💕") }
+        }
+    }
+
+    /**
+     * Local notice when we're within 200 m of each other and I'm walking pace for about a minute.
+     * It only uses my own speed, so it can't tell whether the partner is walking too.
+     */
+    private fun checkTogether(partner: PartnerLocation, name: String, now: Long) {
+        val myLat = lastLat ?: return
+        val myLng = lastLng ?: return
+        val close = distanceMeters(myLat, myLng, partner.lat, partner.lng) <= TOGETHER_M
+        val walking = lastSpeed in WALK_MIN_MS..WALK_MAX_MS
+        val fresh = now - partner.updatedAt <= 2 * 60_000L
+        if (!(close && walking && fresh)) {
+            walkStart = 0L
+            walkNotified = false
+            return
+        }
+        if (walkStart == 0L) walkStart = now
+        if (!walkNotified && now - walkStart >= TOGETHER_MS) {
+            walkNotified = true
+            Notifications.show(this, Notifications.ID_WALK, "Walking together", "You and $name are out together 🚶")
+        }
+    }
+
+    /** One gentle nudge when the partner's phone has been silent for an hour, between 9:00 and 20:00. */
+    private fun checkNudge(partner: PartnerLocation, name: String, now: Long) {
+        val hour = LocalTime.now().hour
+        if (hour !in 9..19 || prefs.inQuietHours()) return
+        if (now - partner.updatedAt < NUDGE_SILENCE_MS) return
+        if (now - prefs.lastNudgeAt < NUDGE_COOLDOWN_MS) return
+        prefs.lastNudgeAt = now
+        Notifications.show(
+            this,
+            Notifications.ID_NUDGE,
+            "Haven't heard from $name",
+            "Their location hasn't updated in over an hour. Send a ping?",
+        )
     }
 
     /** Adds the distance moved since the last fix to today's total (ignoring GPS jumps), uploaded about every 5 minutes. */
@@ -387,6 +458,12 @@ class LocationService : Service() {
         private const val DRIVING_FIXES_NEEDED = 3
         private const val DRIVING_REFRESH_MS = 30 * 60_000L
         private const val STOPPED_CLEAR_MS = 5 * 60_000L
+        private const val TOGETHER_M = 200.0
+        private const val TOGETHER_MS = 60_000L
+        private const val WALK_MIN_MS = 0.5f
+        private const val WALK_MAX_MS = 2.5f
+        private const val NUDGE_SILENCE_MS = 60 * 60_000L
+        private const val NUDGE_COOLDOWN_MS = 6 * HOUR_MS
         private const val LOW_BATTERY = 15
         private const val RECOVERED_BATTERY = 25
 

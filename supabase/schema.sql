@@ -493,3 +493,32 @@ $$;
 
 revoke all on function public.delete_my_account() from public, anon;
 grant execute on function public.delete_my_account() to authenticated;
+
+-- ============================================================
+-- Round 5: shared daily mood, per user per day
+-- ============================================================
+
+create table if not exists public.moods (
+  pair_code text not null references public.pairs(code) on delete cascade,
+  user_id   uuid not null references auth.users(id) on delete cascade,
+  day       date not null,
+  mood      text not null check (char_length(mood) between 1 and 16),
+  primary key (pair_code, user_id, day)
+);
+
+alter table public.moods enable row level security;
+
+drop policy if exists moods_read on public.moods;
+create policy moods_read on public.moods
+  for select to authenticated using (pair_code = public.my_pair_code());
+
+drop policy if exists moods_insert on public.moods;
+create policy moods_insert on public.moods
+  for insert to authenticated
+  with check (user_id = auth.uid() and pair_code = public.my_pair_code());
+
+drop policy if exists moods_update on public.moods;
+create policy moods_update on public.moods
+  for update to authenticated
+  using (user_id = auth.uid())
+  with check (user_id = auth.uid() and pair_code = public.my_pair_code());

@@ -711,6 +711,33 @@ class SupabaseClient(private val prefs: AppPrefs) {
     // ----------------------------------------------------- weekly recap
 
     /** Adds today's total distance for me. Each phone writes only its own row. */
+    /** Moods for the pair on one day, as (user, mood) pairs. */
+    suspend fun fetchMoods(pairCode: String, day: String): List<MoodEntry> = withContext(Dispatchers.IO) {
+        val path = "/rest/v1/moods?select=user_id,mood&pair_code=eq.${enc(pairCode)}&day=eq.${enc(day)}"
+        val rows = JSONArray(request("GET", path, null, auth = true))
+        List(rows.length()) { i ->
+            val row = rows.getJSONObject(i)
+            MoodEntry(userId = row.getString("user_id"), mood = row.getString("mood"))
+        }
+    }
+
+    suspend fun setMood(pairCode: String, day: String, mood: String) = withContext(Dispatchers.IO) {
+        val uid = userId()
+        val row = JSONObject()
+            .put("pair_code", pairCode)
+            .put("user_id", uid)
+            .put("day", day)
+            .put("mood", mood)
+        request(
+            method = "POST",
+            path = "/rest/v1/moods?on_conflict=pair_code,user_id,day",
+            body = JSONArray().put(row).toString(),
+            auth = true,
+            prefer = "resolution=merge-duplicates,return=minimal",
+        )
+        Unit
+    }
+
     suspend fun saveDailyDistance(pairCode: String, day: String, meters: Double) = withContext(Dispatchers.IO) {
         val uid = userId()
         val row = JSONObject()

@@ -25,6 +25,37 @@ class AppPrefs(context: Context) {
         get() = sp.getString(K_USER, null)
         set(value) { sp.edit().putString(K_USER, value).apply() }
 
+    // ---- daily check-ins (minutes after midnight, local time)
+    var morningOn: Boolean
+        get() = sp.getBoolean(K_MORNING_ON, false)
+        set(value) { sp.edit().putBoolean(K_MORNING_ON, value).apply() }
+
+    var morningMinutes: Int
+        get() = sp.getInt(K_MORNING_AT, 480)
+        set(value) { sp.edit().putInt(K_MORNING_AT, value).apply() }
+
+    var nightOn: Boolean
+        get() = sp.getBoolean(K_NIGHT_ON, false)
+        set(value) { sp.edit().putBoolean(K_NIGHT_ON, value).apply() }
+
+    var nightMinutes: Int
+        get() = sp.getInt(K_NIGHT_AT, 1320)
+        set(value) { sp.edit().putInt(K_NIGHT_AT, value).apply() }
+
+    /** Local date (yyyy-MM-dd) when the last check-in was sent, so each goes out once a day. */
+    var lastMorningDay: String?
+        get() = sp.getString(K_MORNING_DAY, null)
+        set(value) { sp.edit().putString(K_MORNING_DAY, value).apply() }
+
+    var lastNightDay: String?
+        get() = sp.getString(K_NIGHT_DAY, null)
+        set(value) { sp.edit().putString(K_NIGHT_DAY, value).apply() }
+
+    /** Epoch millis of the last "haven't heard from them" nudge. */
+    var lastNudgeAt: Long
+        get() = sp.getLong(K_NUDGE_AT, 0L)
+        set(value) { sp.edit().putLong(K_NUDGE_AT, value).apply() }
+
     /** True when the service set "driving" on its own, so it may clear it when the drive ends. */
     var autoDriving: Boolean
         get() = sp.getBoolean(K_AUTO_DRIVING, false)
@@ -158,5 +189,12 @@ class AppPrefs(context: Context) {
         const val K_EMAIL = "accountEmail"
         const val K_SIGNED_IN = "signedIn"
         const val K_AUTO_DRIVING = "autoDriving"
+        const val K_MORNING_ON = "morningOn"
+        const val K_MORNING_AT = "morningMinutes"
+        const val K_NIGHT_ON = "nightOn"
+        const val K_NIGHT_AT = "nightMinutes"
+        const val K_MORNING_DAY = "lastMorningDay"
+        const val K_NIGHT_DAY = "lastNightDay"
+        const val K_NUDGE_AT = "lastNudgeAt"
     }
 }
