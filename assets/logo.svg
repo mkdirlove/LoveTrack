@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="200" viewBox="0 0 640 200">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FF6F91"/>
+      <stop offset="0.55" stop-color="#C2185B"/>
+      <stop offset="1" stop-color="#7B1FA2"/>
+    </linearGradient>
+  </defs>
+  <circle cx="100" cy="100" r="80" fill="url(#g)"/>
+  <path d="M100 146 L72 118 C60 105 63 84 78 82 C86 81 94 86 100 94 C106 86 114 81 122 82 C137 84 140 105 128 118 Z" fill="#FFFFFF"/>
+  <text x="210" y="112" font-family="Helvetica, Arial, sans-serif" font-size="72" font-weight="700" fill="#2B1620">Love<tspan fill="#C2185B">Track</tspan></text>
+  <text x="212" y="150" font-family="Helvetica, Arial, sans-serif" font-size="22" fill="#5E3F4C" letter-spacing="2">LIVE LOCATION FOR TWO</text>
+</svg>
