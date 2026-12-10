@@ -67,6 +67,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private var myLocation: MyLocation? = null
 
     private val _pairCode = MutableStateFlow(prefs.pairCode)
+    /** True only for a signed-in account. Guests and new phones see the sign-in screen. */
+    private val _signedIn = MutableStateFlow(prefs.signedIn)
+    val signedIn: StateFlow<Boolean> = _signedIn.asStateFlow()
     val pairCode: StateFlow<String?> = _pairCode.asStateFlow()
 
     private val _partner = MutableStateFlow<PartnerLocation?>(null)
@@ -143,7 +146,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val error: StateFlow<String?> = _error.asStateFlow()
 
     init {
-        if (prefs.pairCode != null) startPolling()
+        if (!prefs.signedIn) {
+            // Not signed in: no background sharing or polling until the user logs in.
+            LocationService.stop(getApplication())
+        } else if (prefs.pairCode != null) {
+            startPolling()
+        }
     }
 
     override fun onCleared() {
@@ -161,50 +169,60 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val authMessage: StateFlow<String?> = _authMessage.asStateFlow()
 
     fun refreshAccount() = runAction {
+        if (!_signedIn.value) return@runAction
         _account.value = backend.account()
     }
 
     fun register(email: String, password: String) = runAction {
         val needsConfirmation = backend.register(email, password)
+        if (needsConfirmation) {
+            _authMessage.value = "Account created. Check $email for a confirmation link, then sign in."
+            return@runAction
+        }
+        _signedIn.value = true
         _account.value = backend.account()
-        _authMessage.value = if (needsConfirmation) {
-            "Account created. Check $email for a confirmation link, then sign in."
-        } else {
-            "Account created. Your pair stays with you."
+        _pairCode.value = prefs.pairCode
+        _authMessage.value = null
+        if (prefs.pairCode != null) {
+            startPolling()
+            LocationService.start(getApplication())
         }
     }
 
     fun signIn(email: String, password: String) = runAction {
         val code = backend.signIn(email, password)
         _pairCode.value = code
+        _signedIn.value = true
         _account.value = backend.account()
+        _authMessage.value = null
         if (code != null) {
             startPolling()
             LocationService.start(getApplication())
-            _authMessage.value = null
-        } else {
-            _authMessage.value = "Signed in. Create a code or join your partner to start."
         }
     }
 
     fun signOut() = runAction {
         stopSessionJobs()
         backend.signOut()
-        _pairCode.value = null
-        _account.value = backend.account()
+        resetToSignedOut()
         _authMessage.value = "Signed out."
     }
 
     fun deleteAccount() = runAction {
         stopSessionJobs()
         backend.deleteAccount()
-        _pairCode.value = null
-        _account.value = backend.account()
+        resetToSignedOut()
         _authMessage.value = "Your account and its data were deleted."
     }
 
     fun clearAuthMessage() {
         _authMessage.value = null
+    }
+
+    private fun resetToSignedOut() {
+        _pairCode.value = null
+        _account.value = null
+        _signedIn.value = false
     }
 
     /** Stops the background polling and the location service before the session changes. */

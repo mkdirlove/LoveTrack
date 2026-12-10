@@ -31,6 +31,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.lovetrack.app.data.SosAlert
 import com.lovetrack.app.service.LocationService
+import com.lovetrack.app.ui.AuthScreen
 import com.lovetrack.app.ui.ChatScreen
 import com.lovetrack.app.ui.LoveTopBar
 import com.lovetrack.app.ui.LoveTrackTheme
@@ -83,8 +84,30 @@ enum class Tab(val label: String, val icon: String) {
     SETTINGS("Settings", "⚙️"),
 }
 
+/** Shows the sign-in screen until the user is signed in; only then the app itself. */
 @Composable
 fun AppRoot(vm: MainViewModel = viewModel()) {
+    val signedIn by vm.signedIn.collectAsState()
+    if (signedIn) SignedInRoot(vm) else SignedOutRoot(vm)
+}
+
+@Composable
+private fun SignedOutRoot(vm: MainViewModel) {
+    val busy by vm.busy.collectAsState()
+    val error by vm.error.collectAsState()
+    val authMessage by vm.authMessage.collectAsState()
+    AuthScreen(
+        busy = busy,
+        error = error,
+        message = authMessage,
+        onSignIn = vm::signIn,
+        onCreate = vm::register,
+        onDismissMessage = vm::clearAuthMessage,
+    )
+}
+
+@Composable
+private fun SignedInRoot(vm: MainViewModel) {
     val ctx = LocalContext.current
     val pairCode by vm.pairCode.collectAsState()
     val partner by vm.partner.collectAsState()
@@ -242,8 +265,6 @@ fun AppRoot(vm: MainViewModel = viewModel()) {
                             onLoadRecap = vm::loadRecap,
                             account = account,
                             authMessage = authMessage,
-                            onRegister = vm::register,
-                            onSignIn = vm::signIn,
                             onSignOut = vm::signOut,
                             onDeleteAccount = vm::deleteAccount,
                             onDismissAuthMessage = vm::clearAuthMessage,

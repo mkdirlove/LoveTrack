@@ -25,6 +25,11 @@ class AppPrefs(context: Context) {
         get() = sp.getString(K_USER, null)
         set(value) { sp.edit().putString(K_USER, value).apply() }
 
+    /** True only after the server confirmed a real (non-guest) session. Gates the whole app. */
+    var signedIn: Boolean
+        get() = sp.getBoolean(K_SIGNED_IN, false)
+        set(value) { sp.edit().putBoolean(K_SIGNED_IN, value).apply() }
+
     /** Email of a registered account. Null for a guest. */
     var accountEmail: String?
         get() = sp.getString(K_EMAIL, null)
@@ -34,7 +39,7 @@ class AppPrefs(context: Context) {
     fun clearAccount() {
         sp.edit()
             .remove(K_ACCESS).remove(K_REFRESH).remove(K_EXPIRES).remove(K_USER)
-            .remove(K_PAIR).remove(K_EMAIL)
+            .remove(K_PAIR).remove(K_EMAIL).remove(K_SIGNED_IN)
             .apply()
     }
 
@@ -146,5 +151,6 @@ class AppPrefs(context: Context) {
         const val K_DIST_TODAY = "distanceToday"
         const val K_DIST_AT = "lastDistanceUpload"
         const val K_EMAIL = "accountEmail"
+        const val K_SIGNED_IN = "signedIn"
     }
 }

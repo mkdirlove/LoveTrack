@@ -53,14 +53,29 @@ class SupabaseClient(private val prefs: AppPrefs) {
     }
 
     /**
-     * Turns this guest into an email account. It keeps the same user id, so the pair stays.
-     * Returns true when Supabase still needs the user to confirm the email address first.
+     * Creates an email account. A guest on this phone is upgraded in place, so its pair stays.
+     * Otherwise a new account is made. Returns true when the email must be confirmed first.
      */
     suspend fun register(email: String, password: String): Boolean = withContext(Dispatchers.IO) {
         val body = JSONObject().put("email", email).put("password", password)
-        val json = JSONObject(request("PUT", "/auth/v1/user", body.toString(), auth = true))
-        prefs.accountEmail = email
-        json.optStr("email_confirmed_at") == null
+        val isGuest = prefs.userId != null && prefs.accountEmail == null
+        val needsConfirmation = if (isGuest) {
+            val json = JSONObject(request("PUT", "/auth/v1/user", body.toString(), auth = true))
+            json.optStr("email_confirmed_at") == null
+        } else {
+            val json = postJson("/auth/v1/signup", body, auth = false)
+            if (json.optString("access_token").isNotEmpty()) {
+                sessionLock.withLock { storeSession(json) }
+                false
+            } else {
+                true
+            }
+        }
+        if (!needsConfirmation) {
+            prefs.accountEmail = email
+            prefs.signedIn = true
+        }
+        needsConfirmation
     }
 
     /**
@@ -72,6 +87,7 @@ class SupabaseClient(private val prefs: AppPrefs) {
         val json = postJson("/auth/v1/token?grant_type=password", body, auth = false)
         sessionLock.withLock { storeSession(json) }
         prefs.accountEmail = email
+        prefs.signedIn = true
         val code = fetchMyPairCode()
         prefs.pairCode = code
         code
