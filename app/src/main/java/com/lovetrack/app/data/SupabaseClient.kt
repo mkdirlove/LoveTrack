@@ -17,6 +17,9 @@ import java.util.UUID
 
 class ApiException(message: String) : Exception(message)
 
+/** The account this phone is signed in as. */
+data class AccountInfo(val email: String?, val isGuest: Boolean)
+
 /**
  * Talks to Supabase over plain HTTPS (REST, RPC and Auth). No SDK needed.
  * Each phone signs in anonymously once and keeps its session in [AppPrefs].
@@ -40,6 +43,56 @@ class SupabaseClient(private val prefs: AppPrefs) {
 
     val projectUrl: String get() = base
     val publicKey: String get() = anonKey
+
+    // ------------------------------------------------------------ accounts
+
+    /** Who this phone is signed in as. Guests have no email. */
+    suspend fun account(): AccountInfo = withContext(Dispatchers.IO) {
+        val json = JSONObject(request("GET", "/auth/v1/user", null, auth = true))
+        AccountInfo(email = json.optStr("email"), isGuest = json.optBoolean("is_anonymous", false))
+    }
+
+    /**
+     * Turns this guest into an email account. It keeps the same user id, so the pair stays.
+     * Returns true when Supabase still needs the user to confirm the email address first.
+     */
+    suspend fun register(email: String, password: String): Boolean = withContext(Dispatchers.IO) {
+        val body = JSONObject().put("email", email).put("password", password)
+        val json = JSONObject(request("PUT", "/auth/v1/user", body.toString(), auth = true))
+        prefs.accountEmail = email
+        json.optStr("email_confirmed_at") == null
+    }
+
+    /**
+     * Replaces this phone's guest session with the account's. The account keeps its
+     * user id, so its pair comes back too.
+     */
+    suspend fun signIn(email: String, password: String): String? = withContext(Dispatchers.IO) {
+        val body = JSONObject().put("email", email).put("password", password)
+        val json = postJson("/auth/v1/token?grant_type=password", body, auth = false)
+        sessionLock.withLock { storeSession(json) }
+        prefs.accountEmail = email
+        val code = fetchMyPairCode()
+        prefs.pairCode = code
+        code
+    }
+
+    suspend fun signOut() = withContext(Dispatchers.IO) {
+        runCatching { request("POST", "/auth/v1/logout", "{}", auth = true) }
+        prefs.clearAccount()
+    }
+
+    /** Deletes the account and all of its data on the server, then clears this phone. */
+    suspend fun deleteAccount() = withContext(Dispatchers.IO) {
+        rpc("delete_my_account", JSONObject())
+        prefs.clearAccount()
+    }
+
+    private suspend fun fetchMyPairCode(): String? {
+        val uid = userId()
+        val rows = JSONArray(request("GET", "/rest/v1/members?user_id=eq.${enc(uid)}&select=pair_code", null, auth = true))
+        return rows.optJSONObject(0)?.optStr("pair_code")
+    }
 
     // ------------------------------------------------------------ pairing
 

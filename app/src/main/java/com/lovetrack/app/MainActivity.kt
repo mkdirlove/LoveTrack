@@ -103,6 +103,9 @@ fun AppRoot(vm: MainViewModel = viewModel()) {
     val meetups by vm.meetups.collectAsState()
     val partnerArrivedIds by vm.partnerArrivedIds.collectAsState()
     val recap by vm.recap.collectAsState()
+    val account by vm.account.collectAsState()
+    LaunchedEffect(Unit) { vm.refreshAccount() }
+    val authMessage by vm.authMessage.collectAsState()
     val quietStart by vm.quietStart.collectAsState()
     val quietEnd by vm.quietEnd.collectAsState()
     val myNickname by vm.myNickname.collectAsState()
@@ -237,6 +240,13 @@ fun AppRoot(vm: MainViewModel = viewModel()) {
                             onSaveDates = vm::setPairDates,
                             recap = recap,
                             onLoadRecap = vm::loadRecap,
+                            account = account,
+                            authMessage = authMessage,
+                            onRegister = vm::register,
+                            onSignIn = vm::signIn,
+                            onSignOut = vm::signOut,
+                            onDeleteAccount = vm::deleteAccount,
+                            onDismissAuthMessage = vm::clearAuthMessage,
                         )
                     }
                 }

@@ -467,3 +467,29 @@ drop policy if exists daily_distance_update on public.daily_distance;
 create policy daily_distance_update on public.daily_distance
   for update to authenticated
   using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+-- ============================================================
+-- Round 4: accounts. Guests can register with email and password, sign in on
+-- a new phone, sign out, and delete their account.
+-- Every user table references auth.users with ON DELETE CASCADE, so deleting
+-- the auth user removes all of that user's data.
+-- ============================================================
+
+create or replace function public.delete_my_account()
+returns void
+language plpgsql
+security definer
+set search_path = public, auth
+as $$
+declare
+  uid uuid := auth.uid();
+begin
+  if uid is null then
+    raise exception 'Not signed in';
+  end if;
+  delete from auth.users where id = uid;
+end;
+$$;
+
+revoke all on function public.delete_my_account() from public, anon;
+grant execute on function public.delete_my_account() to authenticated;

@@ -25,6 +25,19 @@ class AppPrefs(context: Context) {
         get() = sp.getString(K_USER, null)
         set(value) { sp.edit().putString(K_USER, value).apply() }
 
+    /** Email of a registered account. Null for a guest. */
+    var accountEmail: String?
+        get() = sp.getString(K_EMAIL, null)
+        set(value) { sp.edit().putString(K_EMAIL, value).apply() }
+
+    /** Forget this phone's account and pair. The server data is untouched. */
+    fun clearAccount() {
+        sp.edit()
+            .remove(K_ACCESS).remove(K_REFRESH).remove(K_EXPIRES).remove(K_USER)
+            .remove(K_PAIR).remove(K_EMAIL)
+            .apply()
+    }
+
     // ---- pairing and sharing
     var pairCode: String?
         get() = sp.getString(K_PAIR, null)
@@ -132,5 +145,6 @@ class AppPrefs(context: Context) {
         const val K_DIST_DAY = "distanceDay"
         const val K_DIST_TODAY = "distanceToday"
         const val K_DIST_AT = "lastDistanceUpload"
+        const val K_EMAIL = "accountEmail"
     }
 }

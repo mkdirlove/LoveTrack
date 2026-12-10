@@ -29,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.lovetrack.app.data.PairDates
+import com.lovetrack.app.data.AccountInfo
 import com.lovetrack.app.data.Recap
 import com.lovetrack.app.data.parseDate
 
@@ -48,6 +49,13 @@ fun SettingsScreen(
     onSaveDates: (togetherSince: String?, anniversary: String?) -> Unit,
     recap: Recap?,
     onLoadRecap: () -> Unit,
+    account: AccountInfo?,
+    authMessage: String?,
+    onRegister: (email: String, password: String) -> Unit,
+    onSignIn: (email: String, password: String) -> Unit,
+    onSignOut: () -> Unit,
+    onDeleteAccount: () -> Unit,
+    onDismissAuthMessage: () -> Unit,
 ) {
     var nickname by remember(myNickname) { mutableStateOf(myNickname.orEmpty()) }
     var quietFrom by remember(quietStart) { mutableStateOf(if (quietStart < 0) "" else quietStart.toString()) }
@@ -62,6 +70,19 @@ fun SettingsScreen(
     ) {
         item {
             ScreenHeader("Settings")
+        }
+
+        item {
+            AccountSection(
+                account = account,
+                busy = busy,
+                message = authMessage,
+                onRegister = onRegister,
+                onSignIn = onSignIn,
+                onSignOut = onSignOut,
+                onDeleteAccount = onDeleteAccount,
+                onDismissMessage = onDismissAuthMessage,
+            )
         }
 
         item {

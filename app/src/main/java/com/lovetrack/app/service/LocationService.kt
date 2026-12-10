@@ -353,5 +353,10 @@ class LocationService : Service() {
         fun start(context: Context) {
             ContextCompat.startForegroundService(context, Intent(context, LocationService::class.java))
         }
+
+        /** Stops sharing and alerts, used on sign-out or account deletion. */
+        fun stop(context: Context) {
+            context.stopService(Intent(context, LocationService::class.java))
+        }
     }
 }

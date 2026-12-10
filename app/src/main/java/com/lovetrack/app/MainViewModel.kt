@@ -23,6 +23,7 @@ import com.lovetrack.app.data.TrackPoint
 import com.lovetrack.app.data.distanceMeters
 import com.lovetrack.app.data.formatDistance
 import com.lovetrack.app.data.isoToMillis
+import com.lovetrack.app.data.AccountInfo
 import com.lovetrack.app.service.LocationService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -149,6 +150,70 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         realtime?.stop()
         ioScope.cancel()
         super.onCleared()
+    }
+
+    // ------------------------------------------------------------ accounts
+
+    private val _account = MutableStateFlow<AccountInfo?>(null)
+    val account: StateFlow<AccountInfo?> = _account.asStateFlow()
+
+    private val _authMessage = MutableStateFlow<String?>(null)
+    val authMessage: StateFlow<String?> = _authMessage.asStateFlow()
+
+    fun refreshAccount() = runAction {
+        _account.value = backend.account()
+    }
+
+    fun register(email: String, password: String) = runAction {
+        val needsConfirmation = backend.register(email, password)
+        _account.value = backend.account()
+        _authMessage.value = if (needsConfirmation) {
+            "Account created. Check $email for a confirmation link, then sign in."
+        } else {
+            "Account created. Your pair stays with you."
+        }
+    }
+
+    fun signIn(email: String, password: String) = runAction {
+        val code = backend.signIn(email, password)
+        _pairCode.value = code
+        _account.value = backend.account()
+        if (code != null) {
+            startPolling()
+            LocationService.start(getApplication())
+            _authMessage.value = null
+        } else {
+            _authMessage.value = "Signed in. Create a code or join your partner to start."
+        }
+    }
+
+    fun signOut() = runAction {
+        stopSessionJobs()
+        backend.signOut()
+        _pairCode.value = null
+        _account.value = backend.account()
+        _authMessage.value = "Signed out."
+    }
+
+    fun deleteAccount() = runAction {
+        stopSessionJobs()
+        backend.deleteAccount()
+        _pairCode.value = null
+        _account.value = backend.account()
+        _authMessage.value = "Your account and its data were deleted."
+    }
+
+    fun clearAuthMessage() {
+        _authMessage.value = null
+    }
+
+    /** Stops the background polling and the location service before the session changes. */
+    private fun stopSessionJobs() {
+        pollJob?.cancel()
+        chatJob?.cancel()
+        realtime?.stop()
+        realtime = null
+        LocationService.stop(getApplication())
     }
 
     // ------------------------------------------------------------ pairing
