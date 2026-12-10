@@ -20,6 +20,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,7 +40,7 @@ fun loveBrush(scheme: ColorScheme): Brush = Brush.verticalGradient(
 
 /** App bar: heart mark, app name, and who you're connected with (or an offline note). */
 @Composable
-fun LoveTopBar(partnerName: String, offline: Boolean) {
+fun LoveTopBar(partnerName: String, offline: Boolean, onSignOut: (() -> Unit)? = null) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -64,6 +65,10 @@ fun LoveTopBar(partnerName: String, offline: Boolean) {
                 style = MaterialTheme.typography.bodySmall,
                 color = if (offline) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+        if (onSignOut != null) {
+            Spacer(Modifier.weight(1f))
+            TextButton(onClick = onSignOut) { Text("Sign out") }
         }
     }
 }

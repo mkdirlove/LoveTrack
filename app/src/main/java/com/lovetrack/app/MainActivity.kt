@@ -19,6 +19,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -126,8 +127,23 @@ private fun SignedInRoot(vm: MainViewModel) {
     val meetups by vm.meetups.collectAsState()
     val partnerArrivedIds by vm.partnerArrivedIds.collectAsState()
     val recap by vm.recap.collectAsState()
+    var confirmSignOut by remember { mutableStateOf(false) }
     val account by vm.account.collectAsState()
     LaunchedEffect(Unit) { vm.refreshAccount() }
+    if (confirmSignOut) {
+        AlertDialog(
+            onDismissRequest = { confirmSignOut = false },
+            title = { Text("Sign out of LoveTrack?") },
+            text = { Text("You'll need to sign in again to see your partner. Your account and pair stay saved.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmSignOut = false
+                    vm.signOut()
+                }) { Text("Sign out") }
+            },
+            dismissButton = { TextButton(onClick = { confirmSignOut = false }) { Text("Cancel") } },
+        )
+    }
     val authMessage by vm.authMessage.collectAsState()
     val quietStart by vm.quietStart.collectAsState()
     val quietEnd by vm.quietEnd.collectAsState()
@@ -167,7 +183,7 @@ private fun SignedInRoot(vm: MainViewModel) {
 
             Scaffold(
                 containerColor = MaterialTheme.colorScheme.background,
-                topBar = { LoveTopBar(partnerName, offline) },
+                topBar = { LoveTopBar(partnerName, offline, onSignOut = { confirmSignOut = true }) },
                 bottomBar = {
                     NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
                         Tab.values().forEach { t ->
