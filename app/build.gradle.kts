@@ -20,8 +20,8 @@ android {
         applicationId = "com.lovetrack.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1.0"
 
         // From local.properties. The anon key is public by design; Row Level Security protects the data.
         buildConfigField("String", "SUPABASE_URL", "\"${localProps.getProperty("SUPABASE_URL", "")}\"")
