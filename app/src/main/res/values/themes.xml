@@ -3,7 +3,7 @@
     <!-- Shown while the app starts. Hands over to the normal app theme once loaded. -->
     <style name="Theme.LoveTrack.Starting" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">#FFF6F8</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_logo</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_logo_anim</item>
         <item name="postSplashScreenTheme">@android:style/Theme.DeviceDefault.NoActionBar</item>
     </style>
 </resources>

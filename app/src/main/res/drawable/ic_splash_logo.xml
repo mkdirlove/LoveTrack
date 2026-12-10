@@ -6,6 +6,10 @@
     android:viewportWidth="240"
     android:viewportHeight="240">
     <!-- The logo heart alone, kept inside the centre safe zone so Android 12+ never crops it. -->
+    <group
+        android:name="heart"
+        android:pivotX="120"
+        android:pivotY="120">
     <path
         android:pathData="M120,171 L78,129 C60,109.5 64.5,78 87,75 C99,73.5 111,81 120,93 C129,81 141,73.5 153,75 C175.5,78 180,109.5 162,129 Z">
         <aapt:attr name="android:fillColor">
@@ -18,4 +22,5 @@
                 android:endColor="#7B1FA2" />
         </aapt:attr>
     </path>
+    </group>
 </vector>
