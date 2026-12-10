@@ -4,6 +4,9 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -39,7 +42,10 @@ import com.lovetrack.app.ui.PermissionScreen
 import com.lovetrack.app.ui.PlacesScreen
 import com.lovetrack.app.ui.SettingsScreen
 import com.lovetrack.app.ui.displayName
+import com.lovetrack.app.ui.INTRO_MS
+import com.lovetrack.app.ui.IntroSplash
 import com.lovetrack.app.ui.hasFineLocation
+import kotlinx.coroutines.delay
 import org.osmdroid.config.Configuration
 
 class MainActivity : ComponentActivity() {
@@ -53,7 +59,17 @@ class MainActivity : ComponentActivity() {
         }
         setContent {
             LoveTrackTheme {
-                AppRoot()
+                var intro by remember { mutableStateOf(true) }
+                LaunchedEffect(Unit) {
+                    delay(INTRO_MS)
+                    intro = false
+                }
+                Box(modifier = Modifier.fillMaxSize()) {
+                    AppRoot()
+                    AnimatedVisibility(visible = intro, exit = fadeOut(animationSpec = tween(450))) {
+                        IntroSplash()
+                    }
+                }
             }
         }
     }
