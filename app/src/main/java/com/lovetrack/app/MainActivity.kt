@@ -211,6 +211,7 @@ private fun SignedInRoot(vm: MainViewModel) {
                             pairCode = currentPair,
                             partner = partner,
                             partnerName = partnerName,
+                            partnerNickname = partnerNickname,
                             heartTick = heartTick,
                             distanceText = distance,
                             distanceM = distanceM,

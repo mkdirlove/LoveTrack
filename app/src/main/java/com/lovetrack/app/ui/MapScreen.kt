@@ -88,6 +88,7 @@ fun MapScreen(
     pairCode: String,
     partner: PartnerLocation?,
     partnerName: String,
+    partnerNickname: String?,
     heartTick: Int,
     distanceText: String?,
     distanceM: Double?,
@@ -170,10 +171,14 @@ fun MapScreen(
     val meetMarkers = remember { mutableListOf<Marker>() }
 
     // Move the partner's marker whenever their location or name changes.
-    LaunchedEffect(partner, partnerName) {
+    LaunchedEffect(partner, partnerName, partnerNickname, distanceText) {
         val p = partner ?: return@LaunchedEffect
         partnerMarker.position = GeoPoint(p.lat, p.lng)
         partnerMarker.title = partnerName
+        // Label under the icon: the nickname (when set) and the distance from me.
+        val label = listOfNotNull(partnerNickname?.takeIf { it.isNotBlank() }, distanceText)
+            .joinToString(" · ")
+        partnerMarker.setTextIcon(label.ifEmpty { null })
         if (partnerMarker !in mapView.overlays) mapView.overlays.add(partnerMarker)
         mapView.invalidate()
     }
